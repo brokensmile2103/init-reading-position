@@ -4,7 +4,7 @@
 
 **Auto-resume reading. Per-device sync. Built for scale. No jQuery. No bloat.**
 
-[![Version](https://img.shields.io/badge/stable-v1.10-blue.svg)](https://wordpress.org/plugins/init-reading-position/)
+[![Version](https://img.shields.io/badge/stable-v1.11-blue.svg)](https://wordpress.org/plugins/init-reading-position/)
 [![License](https://img.shields.io/badge/license-GPLv2-blue.svg)](https://www.gnu.org/licenses/gpl-2.0.html)
 ![Made with ❤️ in HCMC](https://img.shields.io/badge/Made%20with-%E2%9D%A4%EF%B8%8F%20in%20HCMC-blue)
 
@@ -34,6 +34,7 @@ Perfect for long articles, tutorials, documentation, web novels, manga/webtoon r
 - Translation-ready (`.pot` file included)
 - Automatic orphan cleanup — reading positions are removed the moment their post or user account is permanently deleted
 - Optional, off-by-default housekeeping to prune abandoned or long-untouched reading positions on large, long-running sites
+- Optional, off-by-default object cache write buffer — every save goes to Redis/Memcached and a background job writes them to the database in batches, while reads stay cache-first so readers always resume from their latest spot
 
 ## How It Works
 
@@ -45,7 +46,7 @@ Instead of polling the server every few seconds, the frontend script only syncs 
 4. **Returning later** → the page auto-scrolls to the saved position
 5. **Reaching the end of the post** → the saved position is cleared automatically
 
-No UI, no popups — purely seamless. And on high-traffic sites with a persistent object cache, the frequent heartbeat checkpoint writes to cache instead of the database, while reversal and final-save checkpoints always write through to the database — so accuracy never trades away for scale.
+No UI, no popups — purely seamless. And on high-traffic sites with a persistent object cache, the frequent heartbeat checkpoint writes to cache instead of the database, while reversal and final-save checkpoints always write through to the database — so accuracy never trades away for scale. Need to go further? Turn on the [object cache write buffer](#object-cache-write-buffer) and *every* checkpoint is batched to the database in the background.
 
 ## Settings
 
@@ -70,6 +71,29 @@ Optionally enter a CSS selector (e.g. `.entry-content`) to restrict scroll track
 
 Both jobs walk the table in small, self-throttling batches via WP-Cron — no new database index, no long-running query, and zero effect on sites that leave them off.
 
+## Object Cache Write Buffer
+
+**Optional, off by default.** For sites where reading position writes are a real share of database load, enable **Buffer writes in object cache** under **Settings → Reading Position**.
+
+When it's on and a persistent object cache (Redis, Memcached…) is detected:
+
+- **Every save goes to the cache** — heartbeat, re-read reversal, final save on tab close, and the end-of-content clear are all stored in the object cache and queued, instead of hitting MySQL per request
+- **A background job writes in batches** — every 5 minutes by default, WP-Cron drains the queue with one multi-row `INSERT … ON DUPLICATE KEY UPDATE` per 250 rows and batched `DELETE`s for clears. Saving the same post on the same device 100 times between two runs costs a single write
+- **Reads stay cache-first** — a position waiting in the queue is read straight from the cache, so a reader who reloads before the job runs still resumes from their latest spot. Pending clears are honored too, so a cleared position is never brought back from an older database row
+- **Never regresses data** — a batched write never overwrites a newer database row with an older buffered value, and a buffered clear never deletes a row saved after it
+
+The queue is built only on the standard `wp_cache_add()` / `wp_cache_incr()` APIs (atomic on Redis and Memcached) — no backend-specific commands, no extra database table.
+
+**Safety nets, built in:**
+
+- No persistent object cache detected → the option has no effect; positions are written directly to the database as usual
+- Background job overdue (e.g. WP-Cron not running) or a cache operation fails → automatic fallback to direct database writes until things recover
+- Database write fails → the affected rows are re-queued for the next run
+- Object cache flushed or restarted → the queue resets and recovers on its own
+- Option turned off, or plugin deactivated → pending positions are written to the database first
+
+**Trade-off:** positions saved after the last background run can be lost if the object cache is flushed or evicts them before they're written — at most one interval's worth (5 minutes by default). The settings page shows how many positions are pending, when the last background write ran, and warns if the job looks stalled. The cache must be shared by all web servers (a per-server APCu cache won't work), and on busy sites running WP-Cron from a real system cron is recommended.
+
 ## Developer Filters
 
 | Filter | Description | Params |
@@ -81,6 +105,10 @@ Both jobs walk the table in small, self-throttling batches via WP-Cron — no ne
 | `init_plugin_suite_reading_position_localized_data` | Modify data passed to the JS script | `array $data, int $post_id` |
 | `init_plugin_suite_reading_position_data_to_store` | Modify scroll data before saving (applies to both cache-only heartbeat writes and durable database writes) | `array $data, int $post_id, string $device, int $user_id` |
 | `init_plugin_suite_reading_position_should_delete` | Control whether a position should be cleared | `bool, int $post_id, string $device, int $user_id` |
+| `init_plugin_suite_reading_position_flush_interval` | Seconds between write-buffer database flushes (default 300, minimum 60) | `int $seconds` |
+| `init_plugin_suite_reading_position_flush_batch` | Rows per batched write-buffer query (default 500, 50–1000) | `int $rows` |
+| `init_plugin_suite_reading_position_write_behind_ttl` | How long a buffered position stays in the object cache while waiting to be written (default 1 day) | `int $seconds` |
+| `init_plugin_suite_reading_position_write_behind_active` | Force the write buffer on or off for the current request | `bool $active` |
 
 Example: widen the heartbeat interval to 60s on a very high-traffic site
 
@@ -94,9 +122,17 @@ Example: change the scroll debounce from 1000ms to 500ms
 add_filter( 'init_plugin_suite_reading_position_delay', fn() => 500 );
 ```
 
+Example: flush the write buffer every 2 minutes instead of 5
+
+```php
+add_filter( 'init_plugin_suite_reading_position_flush_interval', fn() => 120 );
+```
+
 ## Built for Scale
 
 At high concurrency — think a manga/webtoon theme at peak hours with tens of thousands of logged-in readers scrolling at once — the sync engine's cache-backed heartbeat means the vast majority of routine "still reading" pings never touch the database at all. Only the checkpoints that actually need durability (a genuine re-read, or the reader leaving) write through, so database load stays proportional to real engagement, not to raw concurrent traffic. Sites without a persistent object cache are unaffected and continue writing straight to the database, exactly as before.
+
+For the busiest sites, the optional [object cache write buffer](#object-cache-write-buffer) takes it one step further: re-reads, final saves and end-of-content clears join the queue too, and the database sees a handful of batched queries every few minutes instead of a write per reader action.
 
 ## Installation
 
