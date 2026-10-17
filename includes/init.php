@@ -478,6 +478,8 @@ function init_plugin_suite_reading_position_get( $user_id, $post_id, $device = '
 	$cache_key = init_plugin_suite_reading_position_cache_key( $user_id, $post_id, $device );
 	$group     = init_plugin_suite_reading_position_cache_group();
 
+	// Hit cache: row thật, entry write-behind đang chờ ghi DB, hoặc giá trị
+	// rỗng/tombstone (không có vị trí) → null.
 	$cached = wp_cache_get( $cache_key, $group );
 	if ( false !== $cached ) {
 		return is_array( $cached ) ? $cached : null;
@@ -591,8 +593,15 @@ function init_plugin_suite_reading_position_get_bulk( $user_id, $post_id, array 
 			$singles = init_plugin_suite_reading_position_cache_get_multiple( array_values( $single_keys ), $group );
 
 			foreach ( $single_keys as $d => $key ) {
-				if ( isset( $singles[ $key ] ) && is_array( $singles[ $key ] ) ) {
+				if ( ! isset( $singles[ $key ] ) ) {
+					continue;
+				}
+
+				if ( is_array( $singles[ $key ] ) ) {
 					$fresh[ $d ] = $singles[ $key ];
+				} elseif ( init_plugin_suite_reading_position_is_tombstone( $singles[ $key ] ) ) {
+					// Lệnh xóa đang chờ ghi DB (write-behind) – row cũ trong DB không còn giá trị.
+					$fresh[ $d ] = null;
 				}
 			}
 		}
@@ -873,6 +882,54 @@ function init_plugin_suite_reading_position_cache_get_multiple( array $keys, $gr
 }
 
 /**
+ * Xóa nhiều cache key trong 1 lượt, tự fallback khi drop-in cũ không có
+ * wp_cache_delete_multiple().
+ *
+ * @param string[] $keys  Cache keys.
+ * @param string   $group Cache group.
+ */
+function init_plugin_suite_reading_position_cache_delete_multiple( array $keys, $group ) {
+	if ( empty( $keys ) ) {
+		return;
+	}
+
+	if ( function_exists( 'wp_cache_delete_multiple' ) ) {
+		wp_cache_delete_multiple( $keys, $group );
+		return;
+	}
+
+	foreach ( $keys as $key ) {
+		wp_cache_delete( $key, $group );
+	}
+}
+
+/**
+ * Ghi 1 giá trị vào cache đơn lẻ của (user, post, device) và đồng bộ luôn
+ * bulk cache nếu đang có sẵn – tránh lần đọc bulk kế tiếp trả về giá trị cũ.
+ * Nếu bulk cache chưa có, lần đọc bulk kế tiếp tự ưu tiên entry đơn lẻ (xem
+ * init_plugin_suite_reading_position_get_bulk()).
+ *
+ * @param int          $user_id User ID.
+ * @param int          $post_id Post ID.
+ * @param string       $device  Device key.
+ * @param array|string $value   Dữ liệu dạng legacy, hoặc tombstone (lệnh xóa đang chờ).
+ * @param int          $ttl     TTL (giây).
+ */
+function init_plugin_suite_reading_position_cache_store( $user_id, $post_id, $device, $value, $ttl ) {
+	$group  = init_plugin_suite_reading_position_cache_group();
+	$device = sanitize_key( $device );
+
+	wp_cache_set( init_plugin_suite_reading_position_cache_key( $user_id, $post_id, $device ), $value, $group, $ttl );
+
+	$bulk_key = init_plugin_suite_reading_position_bulk_cache_key( $user_id, $post_id );
+	$bulk     = wp_cache_get( $bulk_key, $group );
+	if ( is_array( $bulk ) ) {
+		$bulk[ $device ] = is_array( $value ) ? $value : null;
+		wp_cache_set( $bulk_key, $bulk, $group, init_plugin_suite_reading_position_cache_ttl() );
+	}
+}
+
+/**
  * Xóa cache khi có thay đổi.
  *
  * @param int    $user_id User ID.
@@ -910,16 +967,7 @@ function init_plugin_suite_reading_position_invalidate_cache_many( array $rows )
 		$keys[ init_plugin_suite_reading_position_bulk_cache_key( $user_id, $post_id ) ]            = true;
 	}
 
-	$keys = array_keys( $keys );
-
-	if ( function_exists( 'wp_cache_delete_multiple' ) ) {
-		wp_cache_delete_multiple( $keys, $group );
-		return;
-	}
-
-	foreach ( $keys as $key ) {
-		wp_cache_delete( $key, $group );
-	}
+	init_plugin_suite_reading_position_cache_delete_multiple( array_keys( $keys ), $group );
 }
 
 /**
@@ -966,20 +1014,7 @@ function init_plugin_suite_reading_position_cache_only_update( $user_id, $post_i
 		'_id'          => 0,
 	);
 
-	$group = init_plugin_suite_reading_position_cache_group();
-	$ttl   = init_plugin_suite_reading_position_cache_ttl();
-
-	wp_cache_set( init_plugin_suite_reading_position_cache_key( $user_id, $post_id, $device ), $data, $group, $ttl );
-
-	// Đồng bộ luôn bulk cache (dùng khi localize cả 3 device một lần) để
-	// tránh đọc trúng giá trị cũ từ DB nếu bulk cache đang có sẵn. Nếu bulk
-	// cache chưa có, lần đọc bulk kế tiếp tự ưu tiên entry đơn lẻ ở trên.
-	$bulk_key = init_plugin_suite_reading_position_bulk_cache_key( $user_id, $post_id );
-	$bulk     = wp_cache_get( $bulk_key, $group );
-	if ( is_array( $bulk ) ) {
-		$bulk[ $data['device'] ] = $data;
-		wp_cache_set( $bulk_key, $bulk, $group, $ttl );
-	}
+	init_plugin_suite_reading_position_cache_store( $user_id, $post_id, $device, $data, init_plugin_suite_reading_position_cache_ttl() );
 }
 
 // ==========================

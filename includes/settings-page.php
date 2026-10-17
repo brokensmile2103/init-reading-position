@@ -115,6 +115,17 @@ function init_plugin_suite_reading_position_register_settings() {
 			'default'           => 730,
 		)
 	);
+
+	// === Write-behind qua object cache – mặc định TẮT ===
+	register_setting(
+		'init_plugin_suite_reading_position_settings_group',
+		'init_plugin_suite_reading_position_write_behind',
+		array(
+			'sanitize_callback' => 'init_plugin_suite_reading_position_sanitize_bool',
+			'type'              => 'boolean',
+			'default'           => 0,
+		)
+	);
 }
 
 // === Render settings page ===
@@ -146,6 +157,7 @@ function init_plugin_suite_reading_position_render_settings_page() {
 	$cleanup_stale_percent    = (int) get_option( 'init_plugin_suite_reading_position_cleanup_stale_percent', 10 );
 	$cleanup_inactive_enabled = (bool) get_option( 'init_plugin_suite_reading_position_cleanup_inactive_enabled', 0 );
 	$cleanup_inactive_days    = (int) get_option( 'init_plugin_suite_reading_position_cleanup_inactive_days', 730 );
+	$write_behind             = init_plugin_suite_reading_position_write_behind_enabled();
 
 	// Các ô nhập số được chèn vào giữa câu đã dịch – chỉ cho phép đúng thẻ/thuộc tính cần thiết.
 	$allowed_input = array(
@@ -279,11 +291,95 @@ function init_plugin_suite_reading_position_render_settings_page() {
 						</p>
 					</td>
 				</tr>
+
+				<tr>
+					<th scope="row">
+						<label for="init_plugin_suite_reading_position_write_behind">
+							<?php esc_html_e( 'Buffer writes in object cache', 'init-reading-position' ); ?>
+						</label>
+					</th>
+					<td>
+						<label>
+							<input type="checkbox"
+									id="init_plugin_suite_reading_position_write_behind"
+									name="init_plugin_suite_reading_position_write_behind"
+									value="1"
+									<?php checked( $write_behind ); ?> />
+							<?php esc_html_e( 'Save reading positions to the persistent object cache first, then write them to the database in batches from a background job.', 'init-reading-position' ); ?>
+						</label>
+						<p class="description">
+							<?php esc_html_e( 'While a position is waiting to be written, it is read straight from the cache, so readers always resume from their latest spot. Recommended for high-traffic sites with many logged-in readers.', 'init-reading-position' ); ?>
+						</p>
+						<p class="description">
+							<?php esc_html_e( 'Positions saved after the last background run may be lost if the object cache is flushed or evicts them before they are written. If the background job stops running, the plugin automatically falls back to writing directly to the database.', 'init-reading-position' ); ?>
+						</p>
+						<?php init_plugin_suite_reading_position_render_write_behind_status( $write_behind ); ?>
+					</td>
+				</tr>
 			</table>
 			<?php submit_button(); ?>
 		</form>
 	</div>
 	<?php
+}
+
+/**
+ * Hiển thị trạng thái write-behind: có persistent object cache không, số vị
+ * trí đang chờ ghi, lần ghi nền gần nhất và cảnh báo khi cron bị đình trệ.
+ *
+ * @param bool $enabled Tùy chọn write-behind đang bật hay không.
+ */
+function init_plugin_suite_reading_position_render_write_behind_status( $enabled ) {
+	if ( ! wp_using_ext_object_cache() ) {
+		?>
+		<p class="description">
+			<strong><?php esc_html_e( 'No persistent object cache (such as Redis or Memcached) was detected. This option has no effect until one is installed — positions are written directly to the database.', 'init-reading-position' ); ?></strong>
+		</p>
+		<?php
+		return;
+	}
+
+	$backlog = init_plugin_suite_reading_position_write_behind_backlog();
+	?>
+	<p class="description">
+		<?php esc_html_e( 'Persistent object cache detected.', 'init-reading-position' ); ?>
+	</p>
+	<?php
+	if ( ! $enabled && 0 === $backlog ) {
+		return;
+	}
+
+	$stats = init_plugin_suite_reading_position_write_behind_stats();
+	?>
+	<p class="description">
+		<?php
+		printf(
+			/* translators: %s: number of reading positions waiting to be written to the database */
+			esc_html__( 'Pending positions: %s', 'init-reading-position' ),
+			esc_html( number_format_i18n( $backlog ) )
+		);
+		?>
+		<br>
+		<?php
+		if ( $stats && ! empty( $stats['time'] ) ) {
+			printf(
+				/* translators: %s: human-readable time difference, e.g. "2 mins" */
+				esc_html__( 'Last background write: %s ago', 'init-reading-position' ),
+				esc_html( human_time_diff( (int) $stats['time'] ) )
+			);
+		} else {
+			esc_html_e( 'Last background write: not run yet', 'init-reading-position' );
+		}
+		?>
+	</p>
+	<?php
+	if ( $enabled && ! init_plugin_suite_reading_position_write_behind_cron_healthy() ) {
+		?>
+		<p class="description">
+			<strong><?php esc_html_e( 'The background job appears to be stalled, so positions are currently written directly to the database. Make sure WP-Cron is running.', 'init-reading-position' ); ?></strong>
+		</p>
+		<?php
+	}
 }
 
 // === Sanitize callbacks ===

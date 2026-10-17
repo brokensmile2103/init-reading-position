@@ -4,7 +4,7 @@ Tags: scroll, reading, reading progress, resume reading, reading position
 Requires at least: 5.5
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.10
+Stable tag: 1.11
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -36,6 +36,7 @@ GitHub repository: [https://github.com/brokensmile2103/init-reading-position](ht
 * Optional settings page to control which post types are enabled
 * Automatically cleans up orphaned data when a post or a user account is permanently deleted
 * Optional, off-by-default housekeeping to remove abandoned or very old reading positions on large, long-running sites
+* Optional, off-by-default write buffer for high-traffic sites: saves go to the persistent object cache and are written to the database in batches by a background job
 
 == Installation ==
 
@@ -65,11 +66,37 @@ Not unless you turn it on. Two housekeeping options are available under Settings
 
 Both run in small background batches (via WP-Cron) so they never lock up the database, and both pause immediately if you turn them back off.
 
+= My database is overwhelmed by reading position writes. What can I do? =
+If your site has a persistent object cache (Redis, Memcached…), enable **Buffer writes in object cache** under Settings → Reading Position (disabled by default). Every save and clear from readers is then stored in the object cache and queued; a background job (every 5 minutes by default) writes the queue to the database using one multi-row query per batch instead of one query per request. Saving the same post on the same device many times between two runs only results in a single database write.
+
+While a position is waiting to be written, it is read straight from the cache, so readers who reload the page always resume from their latest spot.
+
+Things to know before turning it on:
+
+* It needs a persistent object cache shared by all of your web servers. Without one, the option has no effect and positions are written directly to the database as usual.
+* Positions saved after the last background run can be lost if the object cache is flushed or evicts them before they are written. The settings page shows how many positions are pending and when the last run happened.
+* If the background job stops running (for example WP-Cron is disabled with no system cron), the plugin detects it and automatically falls back to writing directly to the database. For busy sites, running WP-Cron from a real system cron job is recommended.
+* Turning the option off, or deactivating the plugin, writes any pending positions to the database first.
+
+Developers can tune it with the `init_plugin_suite_reading_position_flush_interval` (seconds, default 300, minimum 60), `init_plugin_suite_reading_position_flush_batch` (rows per batch, default 500), `init_plugin_suite_reading_position_write_behind_ttl` (seconds, default 1 day) and `init_plugin_suite_reading_position_write_behind_active` filters.
+
 == Screenshots ==
 
 1. Simple settings page — choose post types and optionally enter a CSS selector (e.g. `.entry-content`) to limit where reading progress is tracked.
 
 == Changelog ==
+
+= 1.11 – October 17, 2026 =
+- Added: Optional "Buffer writes in object cache" setting (disabled by default) for high-traffic sites with a persistent object cache. Every save, heartbeat and end-of-content clear is stored in the object cache and queued; a background WP-Cron job (every 5 minutes by default) writes the queue to the database in batches — one multi-row `INSERT … ON DUPLICATE KEY UPDATE` per 250 rows and batched `DELETE` queries for clears — instead of one query per request. Repeated saves of the same post/device between two runs collapse into a single write
+- Added: Positions waiting in the buffer are read straight from the object cache, so readers who reload or come back before the background job runs still resume from their latest spot; pending clears are honored too, so a cleared position is never brought back from the older database row
+- Added: Built-in safety nets — the buffer is only used when a persistent object cache is detected, falls back to direct database writes whenever the background job is overdue (e.g. WP-Cron not running) or a cache operation fails, retries rows whose database write failed, and recovers on its own after the object cache is flushed or restarted
+- Added: Turning the option off keeps the background job running until every pending position has been written, then removes it; deactivating the plugin writes pending positions before unscheduling
+- Added: The settings page shows whether a persistent object cache was detected, how many positions are pending, when the last background write ran, and warns when the background job appears to be stalled
+- Added: Filters `init_plugin_suite_reading_position_flush_interval`, `init_plugin_suite_reading_position_flush_batch`, `init_plugin_suite_reading_position_write_behind_ttl` and `init_plugin_suite_reading_position_write_behind_active`
+- Improved: Batched writes never overwrite a newer database row with an older buffered value, and a buffered clear never deletes a row saved after it
+- Improved: The frontend script treats buffered saves as persisted, so it no longer re-sends the same position on re-read or tab close
+- Updated: Vietnamese translation
+- No breaking changes — with the new option left off (the default), behavior, REST API, database schema, cache keys and localStorage keys are unchanged
 
 = 1.10 – September 28, 2026 =
 - Fixed: The one-time user-meta migration used unescaped `LIKE` patterns — `_` is a SQL wildcard, so meta keys belonging to other plugins (e.g. `xinit_rp_settings`) could match and be deleted as junk. Patterns are now escaped with `$wpdb->esc_like()`, which also lets MySQL use the `meta_key` index instead of scanning the whole usermeta table on every batch

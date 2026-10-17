@@ -55,6 +55,10 @@ function init_plugin_suite_reading_position_register_rest_routes() {
  * thử lại ở checkpoint kế tiếp thay vì đánh dấu nhầm là đã đồng bộ.
  * DELETE không bị rate-limit vì là thao tác dọn dẹp, ít khi xảy ra.
  *
+ * Write-behind (tùy chọn, mặc định tắt – xem includes/write-behind.php): khi
+ * đang hoạt động, mọi lần lưu/xóa chỉ ghi object cache + xếp hàng, response
+ * kèm `queued:true`; cron nền ghi DB theo lô.
+ *
  * @param WP_REST_Request $request Request.
  * @return WP_REST_Response|WP_Error
  */
@@ -77,6 +81,11 @@ function init_plugin_suite_reading_position_handle_scroll_request( WP_REST_Reque
 
 	$method = $request->get_method();
 
+	// Write-behind (tùy chọn, mặc định tắt): ghi vào object cache + xếp hàng,
+	// cron nền ghi DB theo lô. Tự trả về false khi không có persistent object
+	// cache hoặc cron ghi DB đang bị trễ → mọi nhánh dưới đây ghi DB như cũ.
+	$write_behind = init_plugin_suite_reading_position_write_behind_active();
+
 	// ===== DELETE =====
 	if ( 'DELETE' === $method || 'delete' === $request->get_param( 'action' ) ) {
 		$should_delete = apply_filters(
@@ -87,12 +96,21 @@ function init_plugin_suite_reading_position_handle_scroll_request( WP_REST_Reque
 			$user_id
 		);
 
-		if ( $should_delete ) {
-			$deleted = init_plugin_suite_reading_position_delete( $user_id, $post_id, $device );
-			return rest_ensure_response( array( 'deleted' => $deleted ) );
+		if ( ! $should_delete ) {
+			return rest_ensure_response( array( 'deleted' => false ) );
 		}
 
-		return rest_ensure_response( array( 'deleted' => false ) );
+		if ( $write_behind && init_plugin_suite_reading_position_write_behind_delete( $user_id, $post_id, $device ) ) {
+			return rest_ensure_response(
+				array(
+					'deleted' => true,
+					'queued'  => true,
+				)
+			);
+		}
+
+		$deleted = init_plugin_suite_reading_position_delete( $user_id, $post_id, $device );
+		return rest_ensure_response( array( 'deleted' => $deleted ) );
 	}
 
 	// ===== POST: rate limiting (5s / user, wp_cache-based) =====
@@ -122,8 +140,23 @@ function init_plugin_suite_reading_position_handle_scroll_request( WP_REST_Reque
 	// cache-only lúc đó coi như mất dữ liệu, nên fallback về ghi DB bình
 	// thường như trước, đúng tinh thần "graceful degradation" mà rate limiter
 	// ở trên cũng đang áp dụng.
+	//
+	// Khi write-behind đang bật, heartbeat cũng được xếp hàng để cron ghi DB
+	// (không chỉ nằm trong cache chờ reversal/final như chế độ mặc định).
 	if ( $is_heartbeat && wp_using_ext_object_cache() ) {
 		$data = init_plugin_suite_reading_position_extract_payload( $request, $post_id, $device, $user_id );
+
+		if ( $write_behind && init_plugin_suite_reading_position_write_behind_save(
+			$user_id,
+			$post_id,
+			$device,
+			$data['scrollTop'],
+			$data['percent'],
+			$data['screenHeight'],
+			$data['updated']
+		) ) {
+			return init_plugin_suite_reading_position_queued_response( $data );
+		}
 
 		init_plugin_suite_reading_position_cache_only_update(
 			$user_id,
@@ -163,6 +196,20 @@ function init_plugin_suite_reading_position_handle_scroll_request( WP_REST_Reque
 	// ===== POST: save/update =====
 	$data = init_plugin_suite_reading_position_extract_payload( $request, $post_id, $device, $user_id );
 
+	// Write-behind: cả reversal lẫn final đều chỉ ghi cache + xếp hàng; cron
+	// nền ghi DB. Xếp hàng thất bại → rơi xuống ghi DB trực tiếp bên dưới.
+	if ( $write_behind && init_plugin_suite_reading_position_write_behind_save(
+		$user_id,
+		$post_id,
+		$device,
+		$data['scrollTop'],
+		$data['percent'],
+		$data['screenHeight'],
+		$data['updated']
+	) ) {
+		return init_plugin_suite_reading_position_queued_response( $data );
+	}
+
 	$saved = init_plugin_suite_reading_position_upsert(
 		$user_id,
 		$post_id,
@@ -180,6 +227,27 @@ function init_plugin_suite_reading_position_handle_scroll_request( WP_REST_Reque
 	return rest_ensure_response(
 		array(
 			'success' => true,
+			'data'    => $data,
+		)
+	);
+}
+
+/**
+ * Response cho lần lưu đã vào buffer write-behind.
+ *
+ * `queued: true` báo JS rằng vị trí này đã được đảm bảo ghi DB bởi cron nền
+ * (khác với heartbeat cache-only `cached: true` thông thường), nên không cần
+ * gửi lại ở reversal/final kế tiếp.
+ *
+ * @param array $data Payload đã chuẩn hóa.
+ * @return WP_REST_Response
+ */
+function init_plugin_suite_reading_position_queued_response( array $data ) {
+	return rest_ensure_response(
+		array(
+			'success' => true,
+			'cached'  => true,
+			'queued'  => true,
 			'data'    => $data,
 		)
 	);

@@ -225,7 +225,10 @@ function initReadingPosition() {
         sendPayload(extra).then(function (json) {
             if (!json) return;
             syncedY = Math.max(syncedY, y);
-            if (!json.cached) {
+            // `queued`: chế độ write-behind — server đã xếp hàng và cron nền
+            // sẽ ghi DB, nên coi như đã bền vững (không cần reversal/final
+            // gửi lại cùng vị trí này nữa).
+            if (!json.cached || json.queued) {
                 dbSyncedY = Math.max(dbSyncedY, y);
             }
         });

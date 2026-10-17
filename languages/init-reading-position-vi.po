@@ -1,10 +1,9 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: Init Reading Position 1.9\n"
-"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/init-reading-"
-"position\n"
+"Project-Id-Version: Init Reading Position 1.11\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/init-reading-position\n"
 "POT-Creation-Date: 2026-09-09T18:52:54+00:00\n"
-"PO-Revision-Date: 2026-09-10T00:00:00+00:00\n"
+"PO-Revision-Date: 2026-10-17T00:00:00+00:00\n"
 "Last-Translator: Init HTML\n"
 "Language-Team: Vietnamese\n"
 "Language: vi\n"
@@ -13,8 +12,8 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 
 #. Plugin Name of the plugin
-#: init-reading-position.php includes/settings-page.php:7
-#: includes/settings-page.php:8
+#: init-reading-position.php includes/settings-page.php:20
+#: includes/settings-page.php:21
 msgid "Init Reading Position"
 msgstr "Init Reading Position"
 
@@ -26,11 +25,11 @@ msgstr ""
 #. Description of the plugin
 #: init-reading-position.php
 msgid ""
-"Remembers where readers left off in a post and automatically scrolls back to "
-"that spot when they return. Lightweight, localStorage-based."
+"Remembers where readers left off in a post and automatically scrolls back to"
+" that spot when they return. Lightweight, localStorage-based."
 msgstr ""
-"Ghi nhớ vị trí đọc trong bài viết và tự động cuộn lại đúng chỗ khi người đọc "
-"quay lại. Nhẹ, dùng localStorage."
+"Ghi nhớ vị trí đọc trong bài viết và tự động cuộn lại đúng chỗ khi người đọc"
+" quay lại. Nhẹ, dùng localStorage."
 
 #. Author of the plugin
 #: init-reading-position.php
@@ -42,59 +41,59 @@ msgstr ""
 msgid "https://inithtml.com/"
 msgstr ""
 
-#: includes/rest-api.php:58
+#: includes/rest-api.php:68
 msgid "Authentication required."
 msgstr "Yêu cầu đăng nhập."
 
-#: includes/rest-api.php:63
+#: includes/rest-api.php:73
 msgid "Invalid post."
 msgstr "Bài viết không hợp lệ."
 
-#: includes/rest-api.php:164
+#: includes/rest-api.php:224
 msgid "Could not save reading position."
 msgstr "Không thể lưu vị trí đọc."
 
-#: includes/settings-page.php:126
+#: includes/settings-page.php:176
 msgid "Init Reading Position Settings"
 msgstr "Cài đặt Init Reading Position"
 
-#: includes/settings-page.php:131
+#: includes/settings-page.php:181
 msgid "Enable for post types:"
 msgstr "Bật cho các loại nội dung:"
 
-#: includes/settings-page.php:148
+#: includes/settings-page.php:198
 msgid "Content area selector"
 msgstr "Selector vùng nội dung"
 
-#: includes/settings-page.php:159
+#: includes/settings-page.php:209
 msgid ""
 "Optional. Enter a CSS selector that defines where reading progress is "
 "tracked."
 msgstr "Tùy chọn. Nhập CSS selector xác định vùng cần theo dõi vị trí đọc."
 
-#: includes/settings-page.php:167
+#: includes/settings-page.php:217
 msgid "Auto-clear saved position at content end"
 msgstr "Tự động xóa vị trí lưu khi đọc đến cuối nội dung"
 
-#: includes/settings-page.php:177
+#: includes/settings-page.php:227
 msgid ""
 "Automatically remove the saved reading position when the reader reaches the "
 "end of the content area."
 msgstr ""
 "Tự động xóa vị trí đọc đã lưu khi người dùng kéo đến cuối vùng nội dung."
 
-#: includes/settings-page.php:184
+#: includes/settings-page.php:234
 msgid "Clean up abandoned progress"
 msgstr "Dọn dẹp tiến độ đọc bị bỏ dở"
 
-#: includes/settings-page.php:193
+#: includes/settings-page.php:243
 msgid ""
 "Periodically delete individual reading positions that are both old and "
 "barely started."
 msgstr "Định kỳ xóa từng vị trí đọc vừa cũ vừa mới đọc rất ít."
 
 #. translators: 1: number of days input field, 2: percent input field
-#: includes/settings-page.php:199
+#: includes/settings-page.php:250
 #, php-format
 msgid ""
 "Delete a saved position when it has not been updated in at least %1$s days "
@@ -103,7 +102,7 @@ msgstr ""
 "Xóa 1 vị trí đã lưu khi nó không được cập nhật trong ít nhất %1$s ngày VÀ "
 "tiến độ đọc dưới %2$s%%."
 
-#: includes/settings-page.php:206
+#: includes/settings-page.php:259
 msgid ""
 "Only rows matching both conditions are removed — a position with high "
 "progress is kept even if very old, since the reader may still return to "
@@ -112,11 +111,11 @@ msgstr ""
 "Chỉ xóa những dòng khớp cả 2 điều kiện — vị trí có tiến độ cao vẫn được giữ "
 "lại dù rất cũ, vì người đọc có thể quay lại đọc tiếp."
 
-#: includes/settings-page.php:213
+#: includes/settings-page.php:266
 msgid "Clean up inactive accounts"
 msgstr "Dọn dẹp tài khoản không hoạt động"
 
-#: includes/settings-page.php:222
+#: includes/settings-page.php:275
 msgid ""
 "Periodically delete ALL saved reading positions belonging to accounts that "
 "have not read anything in a long time."
@@ -125,7 +124,7 @@ msgstr ""
 "gì."
 
 #. translators: %s: number of days input field
-#: includes/settings-page.php:228
+#: includes/settings-page.php:282
 #, php-format
 msgid ""
 "A user is considered inactive when none of their reading positions (on any "
@@ -134,16 +133,92 @@ msgstr ""
 "Một người dùng được coi là không hoạt động khi không có vị trí đọc nào của "
 "họ (ở bất kỳ bài nào) được cập nhật trong ít nhất %s ngày."
 
-#: includes/settings-page.php:234
+#: includes/settings-page.php:290
 msgid ""
-"This is separate from the option above — it looks at the account as a whole, "
-"not a single post, and removes every saved position for that account, "
+"This is separate from the option above — it looks at the account as a whole,"
+" not a single post, and removes every saved position for that account, "
 "regardless of how much progress was made."
 msgstr ""
 "Tùy chọn này độc lập với mục phía trên — nó xét toàn bộ tài khoản chứ không "
 "phải 1 bài viết cụ thể, và xóa mọi vị trí đã lưu của tài khoản đó, bất kể "
 "tiến độ đọc là bao nhiêu."
 
-#: init-reading-position.php:113
+#: init-reading-position.php:129
 msgid "Settings"
 msgstr "Cài đặt"
+
+#: includes/settings-page.php:298
+msgid "Buffer writes in object cache"
+msgstr "Đệm ghi qua Object Cache"
+
+#: includes/settings-page.php:308
+msgid ""
+"Save reading positions to the persistent object cache first, then write them"
+" to the database in batches from a background job."
+msgstr ""
+"Lưu vị trí đọc vào Object Cache trước, sau đó một tác vụ nền sẽ ghi xuống cơ"
+" sở dữ liệu theo từng lô."
+
+#: includes/settings-page.php:311
+msgid ""
+"While a position is waiting to be written, it is read straight from the "
+"cache, so readers always resume from their latest spot. Recommended for "
+"high-traffic sites with many logged-in readers."
+msgstr ""
+"Trong lúc chờ ghi, vị trí được đọc trực tiếp từ cache nên người đọc luôn "
+"quay lại đúng chỗ mới nhất. Khuyên dùng cho site có lượng truy cập lớn với "
+"nhiều người đọc đã đăng nhập."
+
+#: includes/settings-page.php:314
+msgid ""
+"Positions saved after the last background run may be lost if the object "
+"cache is flushed or evicts them before they are written. If the background "
+"job stops running, the plugin automatically falls back to writing directly "
+"to the database."
+msgstr ""
+"Các vị trí lưu sau lần chạy nền gần nhất có thể bị mất nếu Object Cache bị "
+"xóa (flush) hoặc tự loại bỏ (evict) chúng trước khi kịp ghi. Nếu tác vụ nền "
+"ngừng chạy, plugin tự động chuyển về ghi trực tiếp vào cơ sở dữ liệu."
+
+#: includes/settings-page.php:336
+msgid ""
+"No persistent object cache (such as Redis or Memcached) was detected. This "
+"option has no effect until one is installed — positions are written directly"
+" to the database."
+msgstr ""
+"Không phát hiện Object Cache bền vững (như Redis hoặc Memcached). Tùy chọn "
+"này chưa có tác dụng cho tới khi được cài đặt — vị trí đọc vẫn được ghi trực"
+" tiếp vào cơ sở dữ liệu."
+
+#: includes/settings-page.php:345
+msgid "Persistent object cache detected."
+msgstr "Đã phát hiện Object Cache bền vững."
+
+#. translators: %s: number of reading positions waiting to be written to the
+#. database
+#: includes/settings-page.php:358
+#, php-format
+msgid "Pending positions: %s"
+msgstr "Vị trí đang chờ ghi: %s"
+
+#. translators: %s: human-readable time difference, e.g. "2 mins"
+#: includes/settings-page.php:367
+#, php-format
+msgid "Last background write: %s ago"
+msgstr "Lần ghi nền gần nhất: %s trước"
+
+#: includes/settings-page.php:371
+msgid "Last background write: not run yet"
+msgstr "Lần ghi nền gần nhất: chưa chạy"
+
+#: includes/settings-page.php:379
+msgid ""
+"The background job appears to be stalled, so positions are currently written"
+" directly to the database. Make sure WP-Cron is running."
+msgstr ""
+"Tác vụ nền có vẻ đang bị đình trệ nên vị trí đọc hiện được ghi trực tiếp vào"
+" cơ sở dữ liệu. Hãy kiểm tra WP-Cron có đang chạy không."
+
+#: includes/write-behind.php:709
+msgid "Init Reading Position: write buffered positions"
+msgstr "Init Reading Position: ghi các vị trí đang đệm"

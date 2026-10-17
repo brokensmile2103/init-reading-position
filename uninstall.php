@@ -28,6 +28,7 @@ function init_plugin_suite_reading_position_uninstall_site() {
 	delete_option( 'init_plugin_suite_reading_position_cleanup_stale_percent' );
 	delete_option( 'init_plugin_suite_reading_position_cleanup_inactive_enabled' );
 	delete_option( 'init_plugin_suite_reading_position_cleanup_inactive_days' );
+	delete_option( 'init_plugin_suite_reading_position_write_behind' );
 
 	// === Internal state options ===
 	delete_option( 'irp_plugin_db_version' );
@@ -37,6 +38,7 @@ function init_plugin_suite_reading_position_uninstall_site() {
 	delete_option( 'irp_cleanup_stale_last_run' );
 	delete_option( 'irp_cleanup_inactive_cursor' );
 	delete_option( 'irp_cleanup_inactive_last_run' );
+	delete_option( 'irp_wb_queue_state' );
 
 	// === Transients ===
 	delete_transient( 'irp_migration_lock' );
@@ -48,6 +50,7 @@ function init_plugin_suite_reading_position_uninstall_site() {
 	wp_clear_scheduled_hook( 'init_plugin_suite_reading_position_cleanup_daily_event' );
 	wp_clear_scheduled_hook( 'init_plugin_suite_reading_position_cleanup_stale_event' );
 	wp_clear_scheduled_hook( 'init_plugin_suite_reading_position_cleanup_inactive_event' );
+	wp_clear_scheduled_hook( 'init_plugin_suite_reading_position_flush_event' );
 }
 
 if ( is_multisite() ) {
