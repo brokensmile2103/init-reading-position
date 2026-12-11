@@ -222,3 +222,45 @@ msgstr ""
 #: includes/write-behind.php:709
 msgid "Init Reading Position: write buffered positions"
 msgstr "Init Reading Position: ghi các vị trí đang đệm"
+
+msgid "Computer"
+msgstr "Máy tính"
+
+msgid "Phone"
+msgstr "Điện thoại"
+
+msgid "Tablet"
+msgstr "Máy tính bảng"
+
+msgid "Post"
+msgstr "Bài viết"
+
+msgid "Device"
+msgstr "Thiết bị"
+
+msgid "Progress"
+msgstr "Tiến độ"
+
+msgid "Last read"
+msgstr "Lần đọc cuối"
+
+msgid "Link"
+msgstr "Liên kết"
+
+msgid "Reading positions"
+msgstr "Vị trí đọc"
+
+msgid "Where you stopped reading each post, so you can continue from there."
+msgstr "Vị trí bạn dừng đọc ở từng bài viết, để có thể đọc tiếp từ đó."
+
+msgid "Some reading positions were still waiting to be saved. Run the erasure again in a few minutes to remove them too."
+msgstr "Một số vị trí đọc vẫn đang chờ được lưu. Hãy chạy lại thao tác xoá sau vài phút để xoá luôn phần này."
+
+msgid "Init Reading Position remembers where readers stopped reading. Adjust the text to match the content types where it is turned on."
+msgstr "Init Reading Position ghi nhớ vị trí người đọc dừng lại. Hãy chỉnh lại nội dung cho đúng với các loại nội dung đang bật tính năng."
+
+msgid "When you read while logged in, we save where you stopped in each post (how far you scrolled, the percentage read, the type of device and the time), so you can continue from the same place on any device. If you are not logged in, this is only saved in your own browser."
+msgstr "Khi bạn đọc trong lúc đã đăng nhập, chúng tôi lưu vị trí bạn dừng lại ở từng bài viết (đã cuộn tới đâu, phần trăm đã đọc, loại thiết bị và thời gian), để bạn đọc tiếp đúng chỗ đó trên mọi thiết bị. Nếu chưa đăng nhập, thông tin này chỉ được lưu trong trình duyệt của bạn."
+
+msgid "You can ask us to export or erase your reading positions. Positions you have not opened for a long time may also be removed automatically."
+msgstr "Bạn có thể yêu cầu xuất hoặc xoá các vị trí đọc của mình. Những vị trí đã lâu không mở lại cũng có thể được tự động xoá."

@@ -164,3 +164,45 @@ msgstr ""
 #: init-reading-position.php:129
 msgid "Settings"
 msgstr ""
+
+msgid "Computer"
+msgstr ""
+
+msgid "Phone"
+msgstr ""
+
+msgid "Tablet"
+msgstr ""
+
+msgid "Post"
+msgstr ""
+
+msgid "Device"
+msgstr ""
+
+msgid "Progress"
+msgstr ""
+
+msgid "Last read"
+msgstr ""
+
+msgid "Link"
+msgstr ""
+
+msgid "Reading positions"
+msgstr ""
+
+msgid "Where you stopped reading each post, so you can continue from there."
+msgstr ""
+
+msgid "Some reading positions were still waiting to be saved. Run the erasure again in a few minutes to remove them too."
+msgstr ""
+
+msgid "Init Reading Position remembers where readers stopped reading. Adjust the text to match the content types where it is turned on."
+msgstr ""
+
+msgid "When you read while logged in, we save where you stopped in each post (how far you scrolled, the percentage read, the type of device and the time), so you can continue from the same place on any device. If you are not logged in, this is only saved in your own browser."
+msgstr ""
+
+msgid "You can ask us to export or erase your reading positions. Positions you have not opened for a long time may also be removed automatically."
+msgstr ""

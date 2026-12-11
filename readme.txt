@@ -2,9 +2,9 @@
 Contributors: brokensmile.2103
 Tags: scroll, reading, reading progress, resume reading, reading position
 Requires at least: 5.5
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.11
+Stable tag: 1.12
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -85,6 +85,13 @@ Developers can tune it with the `init_plugin_suite_reading_position_flush_interv
 1. Simple settings page — choose post types and optionally enter a CSS selector (e.g. `.entry-content`) to limit where reading progress is tracked.
 
 == Changelog ==
+
+= 1.12 – December 11, 2026 =
+- Added: Reading positions now appear in Tools → Export Personal Data (post, device, progress, last read time and link), and Tools → Erase Personal Data deletes them
+- Added: Erasing first writes positions still waiting in the object cache buffer and moves old positions kept in user meta, so nothing comes back after the erasure; large histories are deleted in batches
+- Added: Suggested text for your privacy policy under Settings → Privacy → Policy Guide
+- Added: Filter `init_plugin_suite_reading_position_privacy_per_page` (rows per export page, default 500)
+- Translations: POT file updated, Vietnamese translation updated
 
 = 1.11 – October 17, 2026 =
 - Added: Optional "Buffer writes in object cache" setting (disabled by default) for high-traffic sites with a persistent object cache. Every save, heartbeat and end-of-content clear is stored in the object cache and queued; a background WP-Cron job (every 5 minutes by default) writes the queue to the database in batches — one multi-row `INSERT … ON DUPLICATE KEY UPDATE` per 250 rows and batched `DELETE` queries for clears — instead of one query per request. Repeated saves of the same post/device between two runs collapse into a single write
